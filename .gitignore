@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.part
+*.tmp
+data_mendel_repair/

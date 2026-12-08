@@ -1,0 +1,30 @@
+{
+  "engine": "mendel_repair_torus.py",
+  "version": "1.1.0",
+  "timestamp_utc": "2026-12-08T08:08:27Z",
+  "zero_rng": true,
+  "zero_nmf": true,
+  "free_parameters": 0,
+  "script_sha256": "d11b2661a4414565f7d88a71b590ca4e84e29af7219b316fa8c00536066c2db9",
+  "primary_dataset_sha256": {
+    "human_t2t_cds_gz": "10757e12e637c57b69510b2f797039127adce53326bdb2d8773b6da476054a2a",
+    "clinvar_variant_summary_gz": "7d914c8f4bb038110e3a3f79ae6771459a0c4df5b457f72a484fd16cc0cbf647",
+    "zou2021_fig2_xlsx": "10722406b9481d353b7950aa073cf29958fc95137e6d8946fe8bb353db4391b6",
+    "zou2021_supp_tables_xlsx": "0863f8178c8303f267786f627e6fa5ea37cb329d318712051bdc63d10274f637",
+    "cosmic_v34_sbs_txt": "c93fa5b0f857ef56d81b753a9543e2fa250a6df04841b20e3f88f575a9dea9e2"
+  },
+  "m0_theorems_passed": 20,
+  "human_t2t_canonical_genes": 20201,
+  "clinvar_disease_genes": 5234,
+  "clinvar_pathogenic_snvs": 150367,
+  "clinvar_benign_snvs": 865707,
+  "mavedb_live_assays": 6,
+  "zou_live_ipsc_clones": 173,
+  "cosmic_v34_signatures": 86,
+  "figures_generated": [
+    "fig1_keto_amino_diode.png",
+    "fig2_live_human_cells_mavedb.png",
+    "fig3_lynch_shield_dark16.png",
+    "fig4_cosmic86_and_abe_atlas.png"
+  ]
+}
