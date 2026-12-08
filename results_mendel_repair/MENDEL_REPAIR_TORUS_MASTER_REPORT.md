@@ -1,6 +1,6 @@
-# Mendel–Repair Torus Master Report (v1.1.0)
+# Mendel–Repair Torus Master Report (v1.2.0)
 
-> `2026-12-08T08:08:27Z` · `Zero-RNG = true` · `Zero-NMF = true` · `p = 0` · Algebraic Proofs: **20/20 PASS** · Full Human T2T Exome: **20,201 genes** · Script SHA-256: `d11b2661a4414565`.
+> `2026-12-08T10:44:50Z` · `Zero-RNG = true` · `Zero-NMF = true` · `p = 0` · Algebraic Proofs: **22/22 PASS** · Full Human T2T Exome: **20,201 genes** · Script SHA-256: `3083f31107870270`.
 
 ## 1. Track M0 — Exact Genetic-Code Laws (Zero-Parameter Algebra)
 - **Pos-2 Hydropathy Linear Law (Thm M1):** Across all 176 Pos-2 missense transitions, $(\Delta SW, \Delta RY, \Delta KM)$ explains **$R^2 = 83.04\%$** of Kyte–Doolittle shifts ($93.53\%$ strand-odd Walsh–Hadamard dipole).
@@ -24,13 +24,17 @@
 
 ## 5. Track M5 — 86 COSMIC v3.4 Signatures & Full 5,234-Gene Chiral ABE Safety Atlas
 - **COSMIC v3.4 3-Bit Stop-Gain Law:** $R^2 = 51.63\%$ ($r(\Delta SW, \mathrm{Stops}) = -0.4488$); lowest stops = `SBS17b/26/21`; peak Dark-16 = `SBS34/90/13/22a/b`.
+- **COSMIC dMMR Lynch Bridge:** Classic dMMR `SBS6/15/44` (`39.90` stops/1k) vs `PMS2`-linked `SBS26` (`5.56` stops/1k) gives **`7.18x`** 1-hit shield and **`51.6x`** 2-hit Knudson quadratic shield.
+- **4-Tier Chiral ABE Safety Hierarchy (`193,645` Coding+Splice Path SNVs):** Splice `99.84%` (`610.5x`) > Syn `75.72%` > Mis `63.66%` > Stop `25.14%` | Total `79,790` (`51.36%` Sense-Safe).
 - **Chiral ABE Atlas (`clinvar_chiral_abe_safety_atlas.csv`):** `43.3%` of all `150,367` pathogenic ClinVar SNVs are ABE-reversible: **`17.5%` Sense-Safe (`G>A -> A>G`)** vs **`25.8%` Template-Risk (`C>T -> T>C`)**.
 
-## 6. Anti-Overclaim Firewall (6 Explicit Boundary Controls)
+## 6. Anti-Overclaim Firewall (8 Explicit Boundary Controls)
 1. **ClinVar Missense `dSW` Inversion:** `Path_All` melts more than `Ben_All` (`79.7%` vs `68.5%`, driven by stops), whereas `Path_Mis` melts *less* than `Ben_Mis` (`62.2%` vs `67.0%`) because transversions (`dSW=0/+1`) are biochemically harsher than transitions.
 2. **BRCA1 RING Negative Control:** `BRCA1_E3` (`n=1,222` 1-nt missense) shows no `T>C > A>G` gap (`AUC = 0.495`, $p = 0.91$) because RING-domain lethality is dominated by zinc-coordinating Cys/His motifs rather than generic hydrophobic-core/proline rules.
 3. **Lynch Paradox Scope:** Clinical Lynch penetrance also depends on indel rates (`69.0` vs `115.7/div`) and `MLH1/PMS2` heterodimer stability; the genetic-code `T>C/A>G` shield is an exact *multiplicative* factor, not the sole cause.
 4. **Non-Orthogonal Pyrimidine-Folded Basis:** $M_{12}^T M_{12} = 8I_3$ holds on strand-oriented coding sequences; pyrimidine-folded 96-channel COSMIC tables lose strand orientation ($M_6^T M_6$ has `-2` off-diagonal between `dSW` and `dKM`).
 5. **Mendelian 1-Bit `dKM` Scope on GoF/Channels:** `dKM` separates LoF from Collagen/ECM even on missense-only (`AUC = 0.935`), whereas LoF vs GoF/Channels (`AUC = 0.800` all-SNV) relies primarily on stop-codon fraction.
 6. **ABE Bystander & 1:1 `ATG` Boundary:** All ABE safety rankings are *in silico* genetic-code calculations; both strands still carry an exact `1:1` initiator `ATG` start-loss risk (`ATG->GTG/ACG`) if an initiation codon lies in the editing window.
+7. **Synonymous `A>G` Splice-Donor Boundary:** Within rare synonymous pathogens (`n=837`), `A>G` is enriched `5.38x` over `T>C` ($p = 2.70e-10$, abs `0.079%` vs `0.014%`) via cryptic `AT->GT` splice donors.
+8. **Dark-16 Conditional-on-TV Scope & C-Terminal `TAA` Immunity:** In Zou `RNF168/EXO1`, Dark-16 (`9.05%/8.02%`) reflects a flat transversion spectrum (`16.8%/14.6%` of TV vs `12.5%` uniform), whereas COSMIC `SBS34/90/13` show true 3x-5x motif-specific enrichment (`64%/40%/34%` of TV). At native stops, `T>C` disrupts `3/3` stops whereas `A>G` leaves `TAA` invariant (`2/3`).
 
