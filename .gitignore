@@ -3,4 +3,4 @@ __pycache__/
 *.pyc
 *.part
 *.tmp
-data_mendel_repair/
+data_mendel_repair/clinvar_variant_summary.txt.gz
