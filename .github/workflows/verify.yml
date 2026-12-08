@@ -38,7 +38,7 @@ jobs:
           import json
           from pathlib import Path
           txt = Path("m0_out.txt").read_text(encoding="utf-8")
-          assert "22/22 EXACT ALGEBRAIC PROOFS" in txt
+          assert "22/22 EXACT ALGEBRAIC PROOFS" in txt, "Missing 22/22 header"
           data = json.loads(txt[txt.index("{"):])
           assert data["all_passed"] is True
           assert data["n_theorems_passed"] == 22
@@ -75,14 +75,25 @@ jobs:
 
           raw = Path("mendel_repair_torus.py").read_bytes()
           actual_sha = hashlib.sha256(raw).hexdigest()
+          lf_sha = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
 
           rec_path = Path("results_mendel_repair/mendel_repair_verification_receipt.json")
           res_path = Path("results_mendel_repair/mendel_repair_torus_v1_2_results.json")
           csv_path = Path("results_mendel_repair/clinvar_chiral_abe_safety_atlas.csv")
 
+          for p in (rec_path, res_path, csv_path):
+              assert p.exists(), f"Missing required file: {p}"
+
           rec = json.loads(rec_path.read_text(encoding="utf-8"))
-          assert actual_sha == rec["script_sha256"], f"SHA mismatch: {actual_sha} != {rec['script_sha256']}"
-          assert rec["version"] == "1.2.0"
+          exp_sha = rec["script_sha256"]
+          if actual_sha != exp_sha:
+              if lf_sha == exp_sha:
+                  print(f"NOTE: CRLF detected on checkout; LF-normalized SHA-256 matches receipt ({lf_sha[:16]}).")
+              else:
+                  raise AssertionError(
+                      f"SHA-256 mismatch! disk={actual_sha[:16]} (lf={lf_sha[:16]}) != receipt={exp_sha[:16]} (receipt version={rec.get('version')})"
+                  )
+          assert rec["version"] == "1.2.0", f"Expected receipt v1.2.0, got {rec.get('version')}"
           assert rec["zero_rng"] is True and rec["zero_nmf"] is True and rec["free_parameters"] == 0
           assert rec["m0_theorems_passed"] == 22
 
@@ -99,5 +110,5 @@ jobs:
               fp = Path("results_mendel_repair/figures") / fig
               assert fp.exists() and fp.stat().st_size > 10000, f"Missing/empty figure: {fp}"
 
-          print(f"PASS: SHA-256 {actual_sha[:16]}, JSON v1.2.0, 5,234-gene CSV atlas & 4x 300-DPI figures verified.")
+          print(f"PASS: SHA-256 {exp_sha[:16]}, JSON v1.2.0, 5,234-gene CSV atlas & 4x 300-DPI figures verified.")
           PY
