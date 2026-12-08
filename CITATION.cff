@@ -1,0 +1,56 @@
+cff-version: 1.2.0
+title: "The Keto-Amino Structural Diode of the Genetic Code: From Live Human DNA-Repair Knockouts to 5,234 Hereditary Diseases and Chiral Base-Editing Safety"
+message: "If you use the Mendel-Repair Torus framework, the Chiral ABE Bystander Safety Atlas, or the 16-Dark-Channel detector in your research, please cite this work using the metadata below."
+type: software
+version: "1.2.0"
+date-released: "2026-12-08"
+license: MIT
+repository-code: "https://github.com/Dr-Logvinovich/keto-amino-codon-diode"
+url: "https://github.com/Dr-Logvinovich/keto-amino-codon-diode"
+# doi: "10.5281/zenodo.XXXXXXX"
+authors:
+  - family-names: "Logvinovich"
+    given-names: "Victor"
+    orcid: "https://orcid.org/0009-0007-2040-6955"
+    email: "lomakez@icloud.com"
+    affiliation: "Independent Researcher, Kobrin, Belarus"
+  - family-names: "Perez"
+    given-names: "Jean-Claude"
+    orcid: "https://orcid.org/0000-0001-6446-2042"
+    email: "jeanclaudeperez2@gmail.com"
+    affiliation: "Retired IBM AI European Research Centre, Montpellier; Luc Montagnier Foundation"
+keywords:
+  - "genetic code geometry"
+  - "Klein four-group"
+  - "Walsh-Hadamard transform"
+  - "ClinVar"
+  - "mismatch repair"
+  - "Lynch syndrome"
+  - "PMS2"
+  - "adenine base editing"
+  - "cytosine base editing"
+  - "bystander safety"
+  - "COSMIC v3.4"
+  - "MaveDB"
+  - "zero-RNG"
+abstract: >-
+  Autonomous zero-RNG, zero-NMF, zero-free-parameter (p = 0) algebraic and empirical verification
+  suite proving six exact theorems on the discrete codon torus T_4^3 = (V_4)^3 (22/22 algebraic
+  assertions) and verifying the keto-amino structural diode across 5,234 human hereditary disease
+  genes (NCBI ClinVar GRCh38), 6 live human cell functional screens (MaveDB), 173 CRISPR DNA-repair
+  knockout human iPSC subclones (Zou et al. 2021) projected onto the 20,201-gene Human T2T-CHM13v2.0
+  exome and 14 Lynch syndrome drivers, and all 86 COSMIC v3.4 human cancer signatures.
+preferred-citation:
+  type: article
+  title: "The Keto-Amino Structural Diode of the Genetic Code: From Live Human DNA-Repair Knockouts to 5,234 Hereditary Diseases and Chiral Base-Editing Safety"
+  authors:
+    - family-names: "Logvinovich"
+      given-names: "Victor"
+      orcid: "https://orcid.org/0009-0007-2040-6955"
+    - family-names: "Perez"
+      given-names: "Jean-Claude"
+      orcid: "https://orcid.org/0000-0001-6446-2042"
+  year: 2026
+  month: 12
+  url: "https://github.com/Dr-Logvinovich/keto-amino-codon-diode"
+  # doi: "10.5281/zenodo.XXXXXXX"
