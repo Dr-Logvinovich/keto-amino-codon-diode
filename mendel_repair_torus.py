@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-MENDEL-REPAIR TORUS ENGINE  v1.1.0  (100% Autonomous, Zero-RNG, Zero-NMF, p = 0)
+MENDEL-REPAIR TORUS ENGINE  v1.2.0  (100% Autonomous, Zero-RNG, Zero-NMF, p = 0)
 ================================================================================
 Single-file, clean-start autonomous engine & 300-DPI figure suite for:
   "The Keto-Amino Structural Diode of the Genetic Code: From Live Human
@@ -21,10 +21,10 @@ JSON results, full run log, and SHA-256 cryptographic verification receipt.
 
 Dependencies: Python 3.9+ stdlib, NumPy, Matplotlib (optional via --no-figures).
 
-TRACKS IN v1.1.0:
-  M0 : 20 Exact Algebraic Proofs on T_4^3 (Theorems M0-M5: M_12^T M_12 = 8*I_3,
-       Pos-2 dKD R^2=83.04% & 93.53% Walsh odd dipole, Keto-Amino Dichotomy,
-       Unique Safe Harbor A>G vs Chiral Mirror T>C, Stop-Ratchet & 1:1 ATG
+TRACKS IN v1.2.0:
+  M0 : 22 Exact Algebraic Proofs on T_4^3 (Theorems M0-M5: M_12^T M_12 = 8*I_3,
+       M_6^T M_6 coupling, Pos-2 dKD WH R^2=83.04% & 93.53% Walsh odd dipole,
+       Keto-Amino Dichotomy, Unique Safe Harbor A>G (all 31 paths) vs T>C,
        boundary, 16 Dark Self-Complementary Channels).
   M1 : Full NCBI ClinVar Audit (GRCh38, ~5,234 disease genes, ~1M coding SNVs):
        - All 12 substitutions & 6 Watson-Crick mirror pairs (5/5 Keto > Amino)
@@ -42,9 +42,12 @@ TRACKS IN v1.1.0:
        exome (~19,500+ genes across ALL 24 chromosomes, zero Chr1 bias!) +
        Uniform 61-codon torus; Dual Per-Division Lynch Paradox Decomposition
        (TableS2 all 4 PMS2 vs 15 MMR clones AND TableS4 authors' rates) +
-       Live 16-Dark-Channel detection (RNF168+EXO1).
-  M5 : All 86 Human Cancer Signatures (COSMIC v3.4 GRCh38) + Complete
-       ~5,234-Gene Chiral ABE Bystander Safety Atlas CSV + 4x 300-DPI Figures.
+       Sample-Matched TableS4 decomposition, 3-tier Lynch ladder (MLH1/MSH2 vs
+       MSH6 vs PMS2), gene-specific Lynch driver projections (APC, RNF43, SMAD4,
+       ARID1A, PTEN, TP53), ClinVar-calibrated effective LoF, & Dark-16/TV ctrl.
+  M5 : All 86 Human Cancer Signatures (COSMIC v3.4 GRCh38) + Complete Pareto
+       trade-off, APOBEC SBS2/13, COSMIC dMMR Lynch Bridge (SBS6/15/44 vs
+       SBS26/21) + ~5,234-Gene Chiral ABE Safety Atlas CSV + 4x 300-DPI Figures.
 
 Authors: Victor Logvinovich (ORCID 0009-0007-2040-6955)
          Jean-Claude Perez  (ORCID 0000-0001-6446-2042)
@@ -70,7 +73,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 UA = f"mendel-repair-torus/{VERSION} (zero-RNG open-science verification)"
 
 
@@ -329,6 +332,89 @@ def stouffer_meta(z_list):
     return {"k_studies": len(zs), "z_each": zs, "Z_stouffer": Z, "p_twosided": float(p)}
 
 
+def _betacf(a, b, x):
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < 1e-30:
+        d = 1e-30
+    d = 1.0 / d
+    h = d
+    for m in range(1, 201):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < 1e-30:
+            d = 1e-30
+        c = 1.0 + aa / c
+        if abs(c) < 1e-30:
+            c = 1e-30
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < 1e-30:
+            d = 1e-30
+        c = 1.0 + aa / c
+        if abs(c) < 1e-30:
+            c = 1e-30
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 3e-15:
+            break
+    return h
+
+
+def _reg_inc_beta(a, b, x):
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    lbt = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log(1.0 - x)
+    bt = math.exp(lbt) if lbt > -700.0 else 0.0
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def exact_pearson_r(x, y):
+    xa = np.asarray(x, dtype=np.float64)
+    ya = np.asarray(y, dtype=np.float64)
+    n = int(xa.size)
+    if n < 3:
+        return {"n": n, "r": 0.0, "p": 1.0}
+    xm, ym = xa - xa.mean(), ya - ya.mean()
+    den = math.sqrt(float(np.sum(xm * xm)) * float(np.sum(ym * ym)))
+    r = max(-1.0, min(1.0, float(np.sum(xm * ym)) / den)) if den > 1e-30 else 0.0
+    if abs(r) >= 1.0 - 1e-15:
+        p = 0.0
+    else:
+        df = n - 2
+        t2 = df * r * r / (1.0 - r * r)
+        p = min(1.0, _reg_inc_beta(0.5 * df, 0.5, df / (df + t2)))
+    return {"n": n, "r": float(r), "p": float(p)}
+
+
+def exact_spearman_r(x, y):
+    def _ranks(a):
+        arr = np.asarray(a, dtype=np.float64)
+        n = int(arr.size)
+        order = np.argsort(arr, kind="mergesort")
+        sv = arr[order]
+        rk = np.empty(n, dtype=np.float64)
+        i = 0
+        while i < n:
+            j = i + 1
+            while j < n and sv[j] == sv[i]:
+                j += 1
+            rk[order[i:j]] = 0.5 * (i + 1 + j)
+            i = j
+        return rk
+    res = exact_pearson_r(_ranks(x), _ranks(y))
+    return {"n": res["n"], "rho": res["r"], "p": res["p"]}
+
+
 def read_xlsx_fast(xlsx_path, max_rows=5000):
     def _c2i(cs):
         idx = 0
@@ -465,6 +551,13 @@ CLASSIC_DOM_GOF_RTK_CHANNEL = {
     "FGFR3", "FGFR2", "FGFR1", "PTPN11", "RET", "RAF1", "SOS1", "BRAF", "KRAS", "HRAS",
     "RYR1", "RYR2", "SCN5A", "KCNQ1", "KCNH2", "CACNA1A", "MYH7", "LMNA", "GJB2", "TTR",
 }
+LYNCH_DRIVER_GENES = (
+    "APC", "RNF43", "SMAD4", "ARID1A", "PTEN", "TP53", "CTNNB1",
+    "TGFBR2", "ACVR2A", "BAX", "MLH1", "MSH2", "MSH6", "PMS2",
+)
+LYNCH_TSG_PANEL = (
+    "APC", "RNF43", "SMAD4", "ARID1A", "PTEN", "TP53", "TGFBR2", "ACVR2A", "BAX",
+)
 
 
 def grantham(a, b):
@@ -476,7 +569,7 @@ def grantham(a, b):
 
 
 # =====================================================================
-# 2. TRACK M0 — 20 EXACT ALGEBRAIC PROOFS (THEOREMS M0-M5, ZERO-RNG)
+# 2. TRACK M0 — 22 EXACT ALGEBRAIC PROOFS (THEOREMS M0-M5, ZERO-RNG)
 # =====================================================================
 def run_track_m0_algebra():
     subs12 = [(a, b) for a in BASES for b in BASES if a != b]
@@ -486,13 +579,23 @@ def run_track_m0_algebra():
     ], dtype=np.int64)
     assert np.array_equal(M12.T @ M12, 8 * np.eye(3, dtype=np.int64))
     assert all(V4_SW[b] * V4_RY[b] == V4_KM[b] for b in BASES)
+    # Theorem M0 part 2: pyrimidine-folded M6 loses SW-KM orthogonality (-2 off-diagonal)
+    subs6 = [("C", "A"), ("C", "G"), ("C", "T"), ("T", "A"), ("T", "C"), ("T", "G")]
+    M6 = np.array([
+        [(V4_SW[b] - V4_SW[a]) // 2, (V4_RY[b] - V4_RY[a]) // 2, (V4_KM[b] - V4_KM[a]) // 2]
+        for a, b in subs6
+    ], dtype=np.int64)
+    expected_M6_gram = np.array([[4, 0, -2], [0, 4, 0], [-2, 0, 4]], dtype=np.int64)
+    assert np.array_equal(M6.T @ M6, expected_M6_gram)
+    for c1, c2 in ((V4_SW, V4_RY), (V4_SW, V4_KM), (V4_RY, V4_KM)):
+        assert len({(c1[b], c2[b]) for b in BASES}) == 4
 
     m_p2 = {b: float(np.mean([KD_MAP[GENETIC_CODE[a + b + c]] for a in BASES for c in BASES if GENETIC_CODE[a + b + c] != "*"])) for b in BASES}
     wSW = 0.25 * sum(V4_SW[b] * m_p2[b] for b in BASES)
     wRY = 0.25 * sum(V4_RY[b] * m_p2[b] for b in BASES)
     wKM = 0.25 * sum(V4_KM[b] * m_p2[b] for b in BASES)
     odd_share = (wRY ** 2 + wKM ** 2) / (wSW ** 2 + wRY ** 2 + wKM ** 2)
-    assert abs(odd_share - 0.935312) < 1e-4
+    assert abs(odd_share - 0.9352679853687791) < 1e-6
 
     rows_p2 = []
     for c, oa in GENETIC_CODE.items():
@@ -512,9 +615,12 @@ def run_track_m0_algebra():
             ])
     A2 = np.array(rows_p2, dtype=np.float64)
     assert A2.shape == (176, 4)
+    wh_beta = np.array([2.0 * wSW, 2.0 * wRY, 2.0 * wKM], dtype=np.float64)
+    r2_p2_wh = 1.0 - float(np.sum((A2[:, 3] - A2[:, :3] @ wh_beta) ** 2)) / float(np.sum((A2[:, 3] - A2[:, 3].mean()) ** 2))
     beta_p2, _, _, _ = np.linalg.lstsq(A2[:, :3], A2[:, 3], rcond=None)
     r2_p2 = 1.0 - float(np.sum((A2[:, 3] - A2[:, :3] @ beta_p2) ** 2)) / float(np.sum((A2[:, 3] - A2[:, 3].mean()) ** 2))
-    assert abs(r2_p2 - 0.8304) < 1e-3
+    assert abs(r2_p2_wh - 0.83041098) < 1e-5
+    assert abs(r2_p2 - 0.83044370) < 1e-5
 
     keto_aas = sorted({GENETIC_CODE[c] for c in CODONS if GENETIC_CODE[c] != "*" and c[0] in "GT" and c[1] in "GT"})
     amino_aas = sorted({GENETIC_CODE[c] for c in CODONS if GENETIC_CODE[c] != "*" and c[0] in "AC" and c[1] in "AC"})
@@ -560,6 +666,16 @@ def run_track_m0_algebra():
         if stp == 0 and cb == 0 and pg == 0 and gde == 0:
             safe_harbors.append(key)
 
+    ag_paths_by_pos = {1: defaultdict(int), 2: defaultdict(int), 3: defaultdict(int)}
+    for c, oa in GENETIC_CODE.items():
+        if oa == "*":
+            continue
+        for p in range(3):
+            if c[p] == "A":
+                na = GENETIC_CODE[c[:p] + "G" + c[p + 1:]]
+                if na != "*" and na != oa:
+                    ag_paths_by_pos[p + 1][f"{oa}->{na}"] += 1
+    assert sum(sum(d.values()) for d in ag_paths_by_pos.values()) == 31 and ag_paths_by_pos[3]["I->M"] == 1
     assert safe_harbors == ["A>G"]
     assert (table_12["A>G"]["stop_gain"], table_12["A>G"]["core_break"], table_12["A>G"]["core_make"], table_12["A>G"]["pro_gain"]) == (0, 0, 6, 0)
     assert (table_12["T>C"]["stop_gain"], table_12["T>C"]["core_break"], table_12["T>C"]["core_make"], table_12["T>C"]["pro_gain"]) == (0, 14, 0, 8)
@@ -578,11 +694,15 @@ def run_track_m0_algebra():
     assert len(dark16) == 16 and sorted(DARK_8_CANON) == ['ACT>G', 'ATT>A', 'CCG>G', 'CTG>A', 'GCC>G', 'GTC>A', 'TCA>G', 'TTA>A']
 
     return {
-        "n_theorems_passed": 20, "M0_gram_diag": [8, 8, 8],
-        "M1_pos2_walsh_odd_share": odd_share, "M1_pos2_dKD_linear_R2": r2_p2,
+        "n_theorems_passed": 22, "M0_gram_diag": [8, 8, 8],
+        "M0_M6_gram": expected_M6_gram.tolist(),
+        "M1_pos2_walsh_odd_share": odd_share,
+        "M1_pos2_dKD_wh_R2": r2_p2_wh, "M1_pos2_dKD_wh_beta": [float(x) for x in wh_beta],
+        "M1_pos2_dKD_linear_R2": r2_p2,
         "M1_pos2_dKD_beta_SW_RY_KM": [float(x) for x in beta_p2],
         "M2_keto_keto_aas": keto_aas, "M2_amino_amino_aas": amino_aas, "M2_cwg_keto_codons": len(cwg_cods),
         "M3_unique_safe_harbor": safe_harbors, "M3_table_12": table_12,
+        "M3_ag_31_missense_paths": {f"pos{k}": dict(sorted(v.items())) for k, v in ag_paths_by_pos.items()},
         "M4_stop_loss_counts": stop_loss, "M5_dark_16_channels": dark16,
         "M5_dark_8_canonical": sorted(DARK_8_CANON), "all_passed": True,
     }
@@ -629,12 +749,67 @@ def _resolve_t2t_cds_gz(data_dir):
     raise RuntimeError("Could not download Human T2T-CHM13v2.0 CDS FASTA from NCBI RefSeq FTP.")
 
 
+def build_96_tensor_from_ctx5(ctx5, clinvar_weights=None):
+    """
+    Converts exact 5-mer (lb, oc, rb) counts into a 96-channel coding impact
+    tensor. If `clinvar_weights` is provided ({'w_stop': float, 'w_mis': {sub: float}}),
+    also computes the exact zero-fit ClinVar-calibrated effective LoF probability
+    per coding SNV (decomposed into stop + strand-oriented missense).
+    """
+    ch96 = defaultdict(lambda: {
+        "opp": 0.0, "stop": 0.0, "mis": 0.0, "syn": 0.0, "gran": 0.0, "abs_dkd": 0.0,
+        "cv_stop": 0.0, "cv_mis": 0.0,
+    })
+    w_stop = clinvar_weights["w_stop"] if clinvar_weights else 0.0
+    w_mis = clinvar_weights["w_mis"] if clinvar_weights else {}
+    for (lb, oc, rb), w in ctx5.items():
+        oa = GENETIC_CODE.get(oc, "*")
+        if oa == "*":
+            continue
+        s5 = lb + oc + rb
+        for pos in range(3):
+            ref = oc[pos]
+            tri = s5[pos:pos + 3]
+            for alt in BASES:
+                if alt == ref:
+                    continue
+                na = GENETIC_CODE[oc[:pos] + alt + oc[pos + 1:]]
+                ck = f"{tri[0]}{ref}{tri[2]}>{alt}" if ref in "CT" else f"{_RC(tri)[0]}{_RC(ref)}{_RC(tri)[2]}>{_RC(alt)}"
+                st = ch96[ck]
+                st["opp"] += w
+                if na == "*":
+                    st["stop"] += w
+                    if clinvar_weights:
+                        st["cv_stop"] += w * w_stop
+                elif na == oa:
+                    st["syn"] += w
+                else:
+                    st["mis"] += w
+                    st["gran"] += w * grantham(oa, na)
+                    st["abs_dkd"] += w * abs(KD_MAP[na] - KD_MAP[oa])
+                    if clinvar_weights:
+                        st["cv_mis"] += w * w_mis.get(f"{ref}>{alt}", 0.0)
+    out = {}
+    for ck, st in ch96.items():
+        opp = max(st["opp"], 1e-30)
+        rec = {
+            "p_stop": st["stop"] / opp, "p_mis": st["mis"] / opp, "p_syn": st["syn"] / opp,
+            "e_gran_all": st["gran"] / opp, "e_abs_dkd_all": st["abs_dkd"] / opp,
+        }
+        if clinvar_weights:
+            rec["p_cv_stop"] = st["cv_stop"] / opp
+            rec["p_cv_mis"] = st["cv_mis"] / opp
+            rec["p_cv_lof"] = (st["cv_stop"] + st["cv_mis"]) / opp
+        out[ck] = rec
+    return out
+
+
 def fetch_full_human_t2t_exome_tensor(data_dir):
     """
     Autonomously downloads official NCBI Human T2T-CHM13v2.0 CDS (~40 MB),
     deduplicates to 1 longest clean canonical CDS per gene across ALL 24
-    chromosomes (~19,500+ genes, ZERO Chr1 bias!), and builds the EXACT
-    96-channel coding impact tensor via bit-exact 5-mer (lb, oc, rb) counting.
+    chromosomes (~20,201 genes, ZERO Chr1 bias!), and builds the EXACT
+    5-mer context counts for both the full exome and Lynch driver genes.
     """
     t2t_gz = _resolve_t2t_cds_gz(data_dir)
     t0 = time.time()
@@ -667,53 +842,37 @@ def fetch_full_human_t2t_exome_tensor(data_dir):
 
     ctx5 = defaultdict(int)
     total_codons = 0
-    for seq in best_by_gene.values():
+    driver_set = set(LYNCH_DRIVER_GENES)
+    tsg_set = set(LYNCH_TSG_PANEL)
+    driver_ctx5 = {g: defaultdict(int) for g in LYNCH_DRIVER_GENES}
+    panel_ctx5 = defaultdict(int)
+    for gid, seq in best_by_gene.items():
         L = len(seq)
+        is_drv = gid in driver_set
+        is_tsg = gid in tsg_set
         for c0 in range(3, L - 3, 3):
-            ctx5[(seq[c0 - 1], seq[c0:c0 + 3], seq[c0 + 3])] += 1
+            k5 = (seq[c0 - 1], seq[c0:c0 + 3], seq[c0 + 3])
+            ctx5[k5] += 1
+            if is_drv:
+                driver_ctx5[gid][k5] += 1
+            if is_tsg:
+                panel_ctx5[k5] += 1
             total_codons += 1
 
-    ch96 = defaultdict(lambda: {"opp": 0.0, "stop": 0.0, "mis": 0.0, "syn": 0.0, "gran": 0.0, "abs_dkd": 0.0})
-    for (lb, oc, rb), w in ctx5.items():
-        oa = GENETIC_CODE.get(oc, "*")
-        if oa == "*":
-            continue
-        s5 = lb + oc + rb
-        for pos in range(3):
-            ref = oc[pos]
-            tri = s5[pos:pos + 3]
-            for alt in BASES:
-                if alt == ref:
-                    continue
-                na = GENETIC_CODE[oc[:pos] + alt + oc[pos + 1:]]
-                ck = f"{tri[0]}{ref}{tri[2]}>{alt}" if ref in "CT" else f"{_RC(tri)[0]}{_RC(ref)}{_RC(tri)[2]}>{_RC(alt)}"
-                st = ch96[ck]
-                st["opp"] += w
-                if na == "*":
-                    st["stop"] += w
-                elif na == oa:
-                    st["syn"] += w
-                else:
-                    st["mis"] += w
-                    st["gran"] += w * grantham(oa, na)
-                    st["abs_dkd"] += w * abs(KD_MAP[na] - KD_MAP[oa])
-
-    imp_hum = {
-        ck: {
-            "p_stop": st["stop"] / max(st["opp"], 1e-30),
-            "p_mis": st["mis"] / max(st["opp"], 1e-30),
-            "p_syn": st["syn"] / max(st["opp"], 1e-30),
-            "e_gran_all": st["gran"] / max(st["opp"], 1e-30),
-            "e_abs_dkd_all": st["abs_dkd"] / max(st["opp"], 1e-30),
-        } for ck, st in ch96.items()
+    imp_hum = build_96_tensor_from_ctx5(ctx5)
+    ctx_bundle = {
+        "exome_ctx5": dict(ctx5),
+        "lynch_tsg_panel_ctx5": dict(panel_ctx5),
+        "driver_ctx5": {g: dict(d) for g, d in driver_ctx5.items() if d},
     }
     meta = {
         "file": t2t_gz.name, "sha256": sha256_file(t2t_gz),
         "n_canonical_genes": len(best_by_gene), "n_internal_codons": total_codons,
+        "lynch_drivers_found": sorted(ctx_bundle["driver_ctx5"].keys()),
         "build_seconds": time.time() - t0,
     }
     print(f"  [Full Human T2T Exome Tensor] {meta['n_canonical_genes']:,d} canonical genes ({meta['n_internal_codons']:,d} codons across ALL 24 chr) built in {meta['build_seconds']:.1f}s")
-    return imp_hum, meta
+    return imp_hum, ctx_bundle, meta
 
 
 def build_uniform_torus_exome_tensor():
@@ -1034,7 +1193,50 @@ def run_tracks_m1_m2_clinvar(data_dir, out_dir):
     syn_km_t = exact_2x2_test(ps["km_p"], ps["km_n"], bs["km_p"], bs["km_n"])
     syn_ct_t = exact_2x2_test(ps["ct"], ps["ga"], bs["ct"], bs["ga"])
     syn_sw_t = exact_2x2_test(ps["melt"], ps["harden"], bs["melt"], bs["harden"])
+    syn_ag_tc_t = exact_2x2_test(ps["ag"], ps["tc"], bs["ag"], bs["tc"])
+    syn_ag_tc_t["ag_abs_path_pct"] = 100.0 * ps["ag"] / max(ps["ag"] + bs["ag"], 1)
+    syn_ag_tc_t["tc_abs_path_pct"] = 100.0 * ps["tc"] / max(ps["tc"] + bs["tc"], 1)
     print(f"  [M2B] SILENT KILLERS (n={ps['n']} vs {bs['n']:,d}): dKM={ps['mean_dKM']:+.4f} vs {bs['mean_dKM']:+.4f} (p={syn_km_t['p']:.2e}) | G>A/C>T={ps['ga']}/{ps['ct']} ({ps['ga']/max(ps['ct'],1):.2f}x, p={syn_ct_t['p']:.2e}) | ABE={ps['abe_rev_pct']:.1f}% ({ps['sense_safe_abe_pct']:.1f}% Sense-Safe)")
+    print(f"        Boundary Check (Syn A>G vs T>C): {ps['ag']}/{ps['tc']} vs {bs['ag']}/{bs['tc']} (OR={syn_ag_tc_t['or']:.3f}, p={syn_ag_tc_t['p']:.2e}; abs {syn_ag_tc_t['ag_abs_path_pct']:.3f}% vs {syn_ag_tc_t['tc_abs_path_pct']:.3f}%)")
+
+    pa, pm, pst, psp = summ["Path_All"], summ["Path_Mis"], summ["Path_Stop"], summ["Path_Splice"]
+    oth_n = pa["n"] - pm["n"] - pst["n"] - ps["n"]
+    oth_ga = pa["ga"] - pm["ga"] - pst["ga"] - ps["ga"]
+    oth_ct = pa["ct"] - pm["ct"] - pst["ct"] - ps["ct"]
+    tot_p = pa["n"] + psp["n"]
+    tot_ga = pa["ga"] + psp["ga"]
+    tot_ct = pa["ct"] + psp["ct"]
+    tot_abe = tot_ga + tot_ct
+    abe_4tier = {
+        "Path_Splice": {"n": psp["n"], "abe": psp["ga"] + psp["ct"], "sense_safe_ga": psp["ga"], "template_risk_ct": psp["ct"],
+                        "sense_safe_share_pct": 100.0 * psp["ga"] / max(psp["ga"] + psp["ct"], 1),
+                        "ga_over_ct_ratio": psp["ga"] / max(psp["ct"], 1)},
+        "Path_Syn":    {"n": ps["n"],  "abe": ps["ga"] + ps["ct"],   "sense_safe_ga": ps["ga"],  "template_risk_ct": ps["ct"],
+                        "sense_safe_share_pct": 100.0 * ps["ga"] / max(ps["ga"] + ps["ct"], 1)},
+        "Path_Mis":    {"n": pm["n"],  "abe": pm["ga"] + pm["ct"],   "sense_safe_ga": pm["ga"],  "template_risk_ct": pm["ct"],
+                        "sense_safe_share_pct": 100.0 * pm["ga"] / max(pm["ga"] + pm["ct"], 1)},
+        "Path_Stop":   {"n": pst["n"], "abe": pst["ga"] + pst["ct"], "sense_safe_ga": pst["ga"], "template_risk_ct": pst["ct"],
+                        "sense_safe_share_pct": 100.0 * pst["ga"] / max(pst["ga"] + pst["ct"], 1)},
+        "Path_Other":  {"n": oth_n,    "abe": oth_ga + oth_ct,       "sense_safe_ga": oth_ga,    "template_risk_ct": oth_ct,
+                        "sense_safe_share_pct": 100.0 * oth_ga / max(oth_ga + oth_ct, 1)},
+        "Total_Coding_Plus_Splice": {
+            "n": tot_p, "abe": tot_abe, "abe_pct": 100.0 * tot_abe / max(tot_p, 1),
+            "sense_safe_ga": tot_ga, "template_risk_ct": tot_ct,
+            "sense_safe_share_pct": 100.0 * tot_ga / max(tot_abe, 1),
+            "template_risk_share_pct": 100.0 * tot_ct / max(tot_abe, 1),
+        },
+    }
+    w_stop_cv = pst["n"] / max(pst["n"] + summ["Ben_Stop"]["n"], 1)
+    w_mis_12 = {s: sub12_out[s]["mis_rate"] for s in subs12}
+    tc_p, tc_b = sub12_out["T>C"]["mis_P"], sub12_out["T>C"]["mis_B"]
+    ag_p, ag_b = sub12_out["A>G"]["mis_P"], sub12_out["A>G"]["mis_B"]
+    clinvar_weights = {
+        "w_stop": w_stop_cv,
+        "w_mis": w_mis_12,
+        "tc_ag_pooled_mis_rate": (tc_p + ag_p) / max(tc_p + tc_b + ag_p + ag_b, 1),
+        "tc_ag_unweighted_mis_rate": 0.5 * (w_mis_12["T>C"] + w_mis_12["A>G"]),
+    }
+    print(f"  [M2D] 4-TIER CHIRAL ABE LAW ({tot_p:,d} Coding+Splice Path SNVs): Splice={abe_4tier['Path_Splice']['sense_safe_share_pct']:.2f}% ({abe_4tier['Path_Splice']['ga_over_ct_ratio']:.1f}x) > Syn={abe_4tier['Path_Syn']['sense_safe_share_pct']:.2f}% > Mis={abe_4tier['Path_Mis']['sense_safe_share_pct']:.2f}% > Stop={abe_4tier['Path_Stop']['sense_safe_share_pct']:.2f}% | Total={tot_abe:,d} ({abe_4tier['Total_Coding_Plus_Splice']['sense_safe_share_pct']:.2f}% Sense-Safe)")
 
     def _gvec(gset, min_n=15):
         return [(g, gene_path[g]["dKM"] / gene_path[g]["n"], gene_path[g]["dKM_mis"] / max(gene_path[g]["mis"], 1))
@@ -1076,7 +1278,9 @@ def run_tracks_m1_m2_clinvar(data_dir, out_dir):
         "gold_2star_pos2_dKM": gold_p2_summary, "within_gene_paired_TC_vs_AG": wg_res,
         "tc_vs_ag_pos2": tc_ag_p2, "tc_mechanisms": tc_mech,
         "redteam_missense": rt_out,
-        "silent_killers_tests": {"dKM": syn_km_t, "dSW_melt": syn_sw_t, "GA_vs_CT": syn_ct_t},
+        "silent_killers_tests": {"dKM": syn_km_t, "dSW_melt": syn_sw_t, "GA_vs_CT": syn_ct_t, "AG_vs_TC": syn_ag_tc_t},
+        "abe_4tier_hierarchy": abe_4tier,
+        "clinvar_pathogenicity_weights": clinvar_weights,
         "mendelian_1bit_law": {"LoF_vs_Collagen_All": mw_lc_all, "LoF_vs_Collagen_Mis": mw_lc_mis, "LoF_vs_GoF_All": mw_lg_all},
         "top10_neg_dKM_genes": big_genes[:10], "top10_pos_dKM_genes": big_genes[-10:][::-1],
         "top10_sense_safe_abe_genes": sorted(big_genes, key=lambda r: r["sense_safe_abe_pct"], reverse=True)[:10],
@@ -1241,12 +1445,20 @@ def _eval_96_profile(wmap, imp_tbl):
     if tot <= 0:
         return None
     p_stop = g_all = akd_all = dsw = dry = dkm = dark = tc_ag = ct_ga = 0.0
+    p_cv_lof = p_cv_stop = p_cv_mis = 0.0
+    has_cv = any("p_cv_lof" in v for v in imp_tbl.values())
     for ck, w in wmap.items():
         pw = w / tot
-        im = imp_tbl[ck]
+        im = imp_tbl.get(ck)
+        if im is None:
+            continue
         p_stop += pw * im["p_stop"]
         g_all += pw * im["e_gran_all"]
         akd_all += pw * im["e_abs_dkd_all"]
+        if has_cv:
+            p_cv_lof += pw * im["p_cv_lof"]
+            p_cv_stop += pw * im["p_cv_stop"]
+            p_cv_mis += pw * im["p_cv_mis"]
         ref, alt = ck[1], ck[4]
         dsw += pw * ((V4_SW[alt] - V4_SW[ref]) // 2)
         dry += pw * ((V4_RY[alt] - V4_RY[ref]) // 2)
@@ -1254,14 +1466,20 @@ def _eval_96_profile(wmap, imp_tbl):
         if ck in DARK_8_CANON: dark += pw
         if ref == "T" and alt == "C": tc_ag += pw
         if ref == "C" and alt == "T": ct_ga += pw
-    return {
+    out = {
         "dSW": dsw, "dRY": dry, "dKM": dkm, "Dark16_pct": 100.0 * dark,
+        "Dark16_given_TV_pct": 100.0 * dark / max(dry, 1e-30),
         "TC_AG_pct": 100.0 * tc_ag, "CT_GA_pct": 100.0 * ct_ga,
         "stops_per_1000": 1000.0 * p_stop, "gran_all": g_all, "abs_dKD_all": akd_all,
     }
+    if has_cv:
+        out["clinvar_lof_per_1000"] = 1000.0 * p_cv_lof
+        out["clinvar_stop_lof_per_1000"] = 1000.0 * p_cv_stop
+        out["clinvar_mis_lof_per_1000"] = 1000.0 * p_cv_mis
+    return out
 
 
-def run_track_m4_zou_ipsc(data_dir, imp_hum, imp_unif):
+def run_track_m4_zou_ipsc(data_dir, imp_hum, imp_unif, driver_tensors=None):
     print("\n" + "=" * 118)
     print("[TRACK M4] 173 LIVE HUMAN iPSC DNA-REPAIR KOs (ZOU ET AL., NATURE CANCER 2021) — FULL HUMAN T2T EXOME")
     print("=" * 118)
@@ -1292,11 +1510,13 @@ def run_track_m4_zou_ipsc(data_dir, imp_hum, imp_unif):
 
     ch2, h2 = _parse_96_sheet(read_xlsx_fast(f2_path, max_rows=200)["Fig2a_sub_sig"])
     sigs_10 = {}
+    sigs_10_wmaps = {}
     print(f"  {'Repair KO':<10s} | {'dSW':>6s} {'dRY':>6s} {'dKM':>6s} | {'T>C%':>5s} {'C>T%':>5s} {'Dark16':>6s} | {'Stops/1k(T2T)':>13s} {'(Unif)':>7s} | {'Gran':>6s}")
     print("  " + "-" * 94)
     for ci in range(len(h2) - 1):
         nm = h2[ci + 1].strip()
         wm = {ck: float(vals[ci]) for ck, vals in ch2.items() if vals[ci] and _finite(vals[ci]) and float(vals[ci]) > 0}
+        sigs_10_wmaps[nm] = wm
         eh = _eval_96_profile(wm, imp_hum)
         eu = _eval_96_profile(wm, imp_unif)
         sigs_10[nm] = {"human_exome": eh, "uniform_torus": eu}
@@ -1374,17 +1594,66 @@ def run_track_m4_zou_ipsc(data_dir, imp_hum, imp_unif):
     r4_p, r4_m = rates_t4["PMS2"], rates_t4["MLH1"] + rates_t4["MSH2"] + rates_t4["MSH6"]
     mw_t4_stop = exact_mann_whitney_u([x["stop_rate_div"] for x in r4_m], [x["stop_rate_div"] for x in r4_p])
     mw_t4_sub = exact_mann_whitney_u([x["sub_div"] for x in r4_m], [x["sub_div"] for x in r4_p])
+    mw_t4_stops1k = exact_mann_whitney_u([x["stops_1k"] for x in r4_m], [x["stops_1k"] for x in r4_p])
+    mw_t4_ind = exact_mann_whitney_u([x["ind_div"] for x in r4_m if _finite(x["ind_div"])],
+                                     [x["ind_div"] for x in r4_p if _finite(x["ind_div"])])
 
     r2_p, r2_m = rates_t2["PMS2"], rates_t2["MLH1"] + rates_t2["MSH2"] + rates_t2["MSH6"]
     mw_t2_stop = exact_mann_whitney_u([x["stop_rate_div"] for x in r2_m], [x["stop_rate_div"] for x in r2_p]) if (r2_p and r2_m) else None
     mw_t2_sub = exact_mann_whitney_u([x["sub_div"] for x in r2_m], [x["sub_div"] for x in r2_p]) if (r2_p and r2_m) else None
+    mw_t2_ind = exact_mann_whitney_u([x["ind_div"] for x in r2_m if _finite(x["ind_div"])],
+                                     [x["ind_div"] for x in r2_p if _finite(x["ind_div"])]) if (r2_p and r2_m) else None
+
+    lynch_3tier = {}
+    for tier_lbl, t_rows in (
+        ("MLH1_MSH2", rates_t4["MLH1"] + rates_t4["MSH2"]),
+        ("MSH6",      rates_t4["MSH6"]),
+        ("PMS2",      rates_t4["PMS2"]),
+    ):
+        if t_rows:
+            ind_vals = [x["ind_div"] for x in t_rows if _finite(x["ind_div"])]
+            lynch_3tier[tier_lbl] = {
+                "n": len(t_rows),
+                "med_sub_div": float(np.median([x["sub_div"] for x in t_rows])),
+                "med_ind_div": float(np.median(ind_vals)) if ind_vals else None,
+                "med_stops_1k": float(np.median([x["stops_1k"] for x in t_rows])),
+                "med_stop_rate_div": float(np.median([x["stop_rate_div"] for x in t_rows])),
+            }
+    lynch_driver_proj = {}
+    if driver_tensors:
+        for drv_name, drv_imp in driver_tensors.items():
+            ev_pms2 = _eval_96_profile(sigs_10_wmaps["PMS2"], drv_imp)
+            ev_mlh1 = _eval_96_profile(sigs_10_wmaps["MLH1"], drv_imp)
+            ev_msh2 = _eval_96_profile(sigs_10_wmaps["MSH2"], drv_imp)
+            ev_msh6 = _eval_96_profile(sigs_10_wmaps["MSH6"], drv_imp)
+            mean3_st = (ev_mlh1["stops_per_1000"] + ev_msh2["stops_per_1000"] + ev_msh6["stops_per_1000"]) / 3.0
+            r_1hit = mean3_st / max(ev_pms2["stops_per_1000"], 1e-12)
+            rec_d = {
+                "PMS2_stops_1k": ev_pms2["stops_per_1000"],
+                "MLH1_stops_1k": ev_mlh1["stops_per_1000"],
+                "MSH2_stops_1k": ev_msh2["stops_per_1000"],
+                "MSH6_stops_1k": ev_msh6["stops_per_1000"],
+                "MMR3_vs_PMS2_1hit_R": r_1hit,
+                "MMR3_vs_PMS2_2hit_Knudson_R2": r_1hit ** 2,
+            }
+            if "clinvar_lof_per_1000" in ev_pms2:
+                mean3_cv = (ev_mlh1["clinvar_lof_per_1000"] + ev_msh2["clinvar_lof_per_1000"] + ev_msh6["clinvar_lof_per_1000"]) / 3.0
+                rec_d["PMS2_cv_lof_1k"] = ev_pms2["clinvar_lof_per_1000"]
+                rec_d["MMR3_cv_lof_1k"] = mean3_cv
+                rec_d["MMR3_vs_PMS2_cv_lof_ratio"] = mean3_cv / max(ev_pms2["clinvar_lof_per_1000"], 1e-12)
+            lynch_driver_proj[drv_name] = rec_d
 
     print("\n  [CLONE-LEVEL ZERO-RNG PROOFS (173 LIVE HUMAN iPSC CLONES, FULL HUMAN T2T EXOME)]:")
     print(f"    1. PMS2 (n={len(pms2_c)}) vs MLH1/MSH2/MSH6 (n={len(mmr3_c)}) — Stops/1000: {mw_pms2_stop['med2']:.2f} vs {mw_pms2_stop['med1']:.2f} ({mw_pms2_stop['med1']/mw_pms2_stop['med2']:.2f}x, AUC={mw_pms2_stop['auc']:.4f}, p={mw_pms2_stop['p']:.2e})")
-    print(f"    2. TableS4 Per-Div Stop-Rate (n=2 vs 8): {mw_t4_stop['med2']:.3f} vs {mw_t4_stop['med1']:.3f} ({mw_t4_stop['med1']/mw_t4_stop['med2']:.2f}x = {mw_t4_sub['med1']/mw_t4_sub['med2']:.2f}x rate x {mw_pms2_stop['med1']/mw_pms2_stop['med2']:.2f}x code, AUC={mw_t4_stop['auc']:.4f}, p={mw_t4_stop['p']:.2e})")
+    print(f"    2. TableS4 Sample-Matched Per-Div Stop-Rate (n=2 vs 8): {mw_t4_stop['med2']:.3f} vs {mw_t4_stop['med1']:.3f} ({mw_t4_stop['med1']/mw_t4_stop['med2']:.2f}x = {mw_t4_sub['med1']/mw_t4_sub['med2']:.2f}x rate x {mw_t4_stops1k['med1']/mw_t4_stops1k['med2']:.2f}x matched code, AUC={mw_t4_stop['auc']:.4f}, p={mw_t4_stop['p']:.2e})")
+    if mw_t4_ind:
+        print(f"       TableS4 Indels/Div (n=2 vs 8): {mw_t4_ind['med2']:.1f} vs {mw_t4_ind['med1']:.1f} ({mw_t4_ind['med1']/mw_t4_ind['med2']:.2f}x, AUC={mw_t4_ind['auc']:.4f}, p={mw_t4_ind['p']:.2e})")
     if mw_t2_stop:
         print(f"    3. TableS2 ALL-Clone Per-Doubling Stop-Rate (n={mw_t2_stop['n2']} vs {mw_t2_stop['n1']}): {mw_t2_stop['med2']:.3f} vs {mw_t2_stop['med1']:.3f} ({mw_t2_stop['med1']/mw_t2_stop['med2']:.2f}x = {mw_t2_sub['med1']/mw_t2_sub['med2']:.2f}x rate x {mw_pms2_stop['med1']/mw_pms2_stop['med2']:.2f}x code, AUC={mw_t2_stop['auc']:.4f}, p={mw_t2_stop['p']:.2e})")
     print(f"    4. RNF168+EXO1 (n={len(rnf_exo)}) vs All Other KOs (n={len(oth_c)}) — 16 Dark Channels: {mw_dark16['med1']:.2f}% vs {mw_dark16['med2']:.2f}% (AUC={mw_dark16['auc']:.4f}, p={mw_dark16['p']:.2e})")
+    if "APC" in lynch_driver_proj:
+        ap = lynch_driver_proj["APC"]
+        print(f"    5. Gene-Specific APC Stop-KO Shield (Purified MMR3 vs PMS2): {ap['MLH1_stops_1k']:.2f}/{ap['MSH2_stops_1k']:.2f}/{ap['MSH6_stops_1k']:.2f} vs {ap['PMS2_stops_1k']:.2f} stops/1k (1-hit R={ap['MMR3_vs_PMS2_1hit_R']:.2f}x, 2-hit Knudson R^2={ap['MMR3_vs_PMS2_2hit_Knudson_R2']:.2f}x)")
 
     return {
         "fig2_xlsx_sha256": sha256_file(f2_path), "supp_tables_xlsx_sha256": sha256_file(tb_path),
@@ -1393,12 +1662,17 @@ def run_track_m4_zou_ipsc(data_dir, imp_hum, imp_unif):
         "signatures_10": sigs_10,
         "pms2_vs_mmr3_stops": mw_pms2_stop, "pms2_vs_mmr3_dSW": mw_pms2_dsw,
         "pms2_vs_mmr3_stop_rate_per_div": mw_t4_stop, "pms2_vs_mmr3_sub_rate_per_div": mw_t4_sub,
+        "pms2_vs_mmr3_stops_tableS4_matched": mw_t4_stops1k,
+        "pms2_vs_mmr3_indel_rate_per_div": mw_t4_ind,
         "pms2_vs_mmr3_tableS2_stop_rate": mw_t2_stop, "pms2_vs_mmr3_tableS2_sub_rate": mw_t2_sub,
+        "pms2_vs_mmr3_tableS2_indel_rate": mw_t2_ind,
+        "lynch_3tier_ladder_tableS4": lynch_3tier,
+        "lynch_driver_projections": lynch_driver_proj,
         "rnf168_exo1_vs_others_dark16": mw_dark16,
     }
 
 
-def run_track_m5a_cosmic_v34(data_dir, imp_hum):
+def run_track_m5a_cosmic_v34(data_dir, imp_hum, driver_tensors=None):
     print("\n" + "=" * 118)
     print("[TRACK M5A] ALL 86 HUMAN CANCER SIGNATURES (COSMIC v3.4 GRCh38) — FULL HUMAN T2T EXOME")
     print("=" * 118)
@@ -1435,19 +1709,65 @@ def run_track_m5a_cosmic_v34(data_dir, imp_hum):
     res = [{"sig": sn, **ev} for sn in sigs for ev in [_eval_96_profile(mat[sn], imp_hum)] if ev]
     X = np.array([[1.0, r["dSW"], r["dRY"], r["dKM"]] for r in res], dtype=np.float64)
     y = np.array([r["stops_per_1000"] for r in res], dtype=np.float64)
+    y_gr = np.array([r["gran_all"] for r in res], dtype=np.float64)
+    y_kd = np.array([r["abs_dKD_all"] for r in res], dtype=np.float64)
     beta, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
     r2 = 1.0 - float(np.sum((y - X @ beta) ** 2)) / float(np.sum((y - y.mean()) ** 2))
-    r_sw = float(np.corrcoef(X[:, 1], y)[0, 1])
+    beta_gr, _, _, _ = np.linalg.lstsq(X, y_gr, rcond=None)
+    r2_gr = 1.0 - float(np.sum((y_gr - X @ beta_gr) ** 2)) / float(np.sum((y_gr - y_gr.mean()) ** 2))
+    pr_sw_st = exact_pearson_r(X[:, 1], y)
+    sp_sw_st = exact_spearman_r(X[:, 1], y)
+    pr_sw_gr = exact_pearson_r(X[:, 1], y_gr)
+    pr_sw_kd = exact_pearson_r(X[:, 1], y_kd)
+    pr_km_kd = exact_pearson_r(X[:, 3], y_kd)
+    r_sw = pr_sw_st["r"]
+
+    by_sig = {r["sig"]: r for r in res}
+    s2, s13 = by_sig.get("SBS2"), by_sig.get("SBS13")
+    apobec_cmp = {
+        "SBS2": s2, "SBS13": s13,
+        "dark16_enrichment_ratio": s13["Dark16_pct"] / max(s2["Dark16_pct"], 1e-12),
+        "stop_gain_ratio": s13["stops_per_1000"] / max(s2["stops_per_1000"], 1e-12),
+    } if (s2 and s13) else None
+
+    classic_mmr = [by_sig[k] for k in ("SBS6", "SBS15", "SBS44") if k in by_sig]
+    c_st = float(np.mean([x["stops_per_1000"] for x in classic_mmr]))
+    p26_st = by_sig["SBS26"]["stops_per_1000"]
+    r_sbs26 = c_st / max(p26_st, 1e-12)
+    dmmr_bridge = {
+        "classic_mean_stops_1k": c_st, "SBS26_stops_1k": p26_st, "SBS21_stops_1k": by_sig["SBS21"]["stops_per_1000"],
+        "classic_vs_SBS26_1hit_R": r_sbs26, "classic_vs_SBS26_2hit_Knudson_R2": r_sbs26 ** 2,
+        "classic_mean_cv_lof_1k": float(np.mean([x["clinvar_lof_per_1000"] for x in classic_mmr])) if "clinvar_lof_per_1000" in classic_mmr[0] else None,
+        "SBS26_cv_lof_1k": by_sig["SBS26"].get("clinvar_lof_per_1000"),
+        "drivers": {},
+    }
+    if driver_tensors:
+        for drv_name, drv_imp in driver_tensors.items():
+            c_drv = float(np.mean([_eval_96_profile(mat[k], drv_imp)["stops_per_1000"] for k in ("SBS6", "SBS15", "SBS44")]))
+            p_drv = _eval_96_profile(mat["SBS26"], drv_imp)["stops_per_1000"]
+            r_d = c_drv / max(p_drv, 1e-12)
+            dmmr_bridge["drivers"][drv_name] = {
+                "classic_stops_1k": c_drv, "SBS26_stops_1k": p_drv,
+                "1hit_R": r_d, "2hit_Knudson_R2": r_d ** 2,
+            }
 
     by_st = sorted(res, key=lambda r: r["stops_per_1000"])
     by_dk = sorted(res, key=lambda r: r["Dark16_pct"], reverse=True)
-    print(f"  [86 COSMIC v3.4 Signatures] 3-Bit Linear Stops/1000 R^2 = {100*r2:.2f}% | r(dSW, Stops) = {r_sw:+.4f}")
+    print(f"  [86 COSMIC v3.4 Signatures] 3-Bit Linear Stops/1000 R^2 = {100*r2:.2f}% | r(dSW, Stops) = {r_sw:+.4f} (p={pr_sw_st['p']:.2e}, rho={sp_sw_st['rho']:+.4f}, p={sp_sw_st['p']:.2e})")
+    print(f"  [Pareto Trade-Off] 3-Bit Grantham R^2 = {100*r2_gr:.2f}% | r(dSW, Gran) = {pr_sw_gr['r']:+.4f} (p={pr_sw_gr['p']:.2e}) | r(dKM, |dKD|) = {pr_km_kd['r']:+.4f} (p={pr_km_kd['p']:.2e})")
+    print(f"  [COSMIC dMMR Lynch Bridge] Classic SBS6/15/44 ({c_st:.2f}) vs SBS26 ({p26_st:.2f} stops/1k): 1-hit R={r_sbs26:.2f}x, 2-hit Knudson R^2={r_sbs26**2:.1f}x")
     print("  Lowest Stop-Gain (Shield): " + ", ".join(f"{r['sig']}({r['stops_per_1000']:.1f},dSW={r['dSW']:+.2f})" for r in by_st[:6]))
     print("  Highest Stop-Gain        : " + ", ".join(f"{r['sig']}({r['stops_per_1000']:.1f},dSW={r['dSW']:+.2f})" for r in by_st[-6:][::-1]))
     print("  Top 16-Dark-Channel SBS  : " + ", ".join(f"{r['sig']}({r['Dark16_pct']:.1f}%)" for r in by_dk[:8]))
     return {
         "cosmic_sha256": sha256_file(fp), "n_signatures": len(res),
-        "r2_3bit_stops": r2, "r_dSW_stops": r_sw, "beta_intercept_SW_RY_KM": [float(x) for x in beta],
+        "r2_3bit_stops": r2, "r_dSW_stops": r_sw, "p_r_dSW_stops": pr_sw_st["p"],
+        "spearman_dSW_stops": sp_sw_st,
+        "r2_3bit_grantham": r2_gr, "pearson_dSW_grantham": pr_sw_gr,
+        "pearson_dSW_abs_dKD": pr_sw_kd, "pearson_dKM_abs_dKD": pr_km_kd,
+        "apobec_sbs2_vs_sbs13": apobec_cmp,
+        "cosmic_dmmr_lynch_bridge": dmmr_bridge,
+        "beta_intercept_SW_RY_KM": [float(x) for x in beta],
         "all_signatures": res, "lowest8_stops": by_st[:8], "highest8_stops": by_st[-8:][::-1], "top10_dark16": by_dk[:10],
     }
 
@@ -1584,6 +1904,7 @@ def generate_all_figures(data, fig_dir):
     m4 = data["track_m4_zou_ipsc"]
     s10 = m4["signatures_10"]
     pm_st, pm_sr, pm_sb = m4["pms2_vs_mmr3_stops"], m4["pms2_vs_mmr3_stop_rate_per_div"], m4["pms2_vs_mmr3_sub_rate_per_div"]
+    pm_st_t4 = m4.get("pms2_vs_mmr3_stops_tableS4_matched") or pm_st
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.2, 4.9), gridspec_kw={"width_ratios": [1.22, 0.92, 1.0]})
     names = list(s10.keys())
     xs = [s10[k]["human_exome"]["dSW"] for k in names]
@@ -1606,14 +1927,14 @@ def generate_all_figures(data, fig_dir):
     ax1.set_title("A. 10 Live Human iPSC DNA-Repair KOs\nPMS2 Alone Enters the 0:0 Stop-Gain Shield")
     _spines(ax1, "y")
 
-    ratios = [pm_sb["med1"] / pm_sb["med2"], pm_st["med1"] / pm_st["med2"], pm_sr["med1"] / pm_sr["med2"]]
+    ratios = [pm_sb["med1"] / pm_sb["med2"], pm_st_t4["med1"] / pm_st_t4["med2"], pm_sr["med1"] / pm_sr["med2"]]
     pur_ratio = s10["MLH1"]["human_exome"]["stops_per_1000"] / s10["PMS2"]["human_exome"]["stops_per_1000"]
     xb = np.arange(3)
     bars2 = ax2.bar(xb, ratios, color=[C_AMINO, C_SAFE, C_KETO], edgecolor="#222222", lw=0.8, width=0.58)
     ax2.axhline(1.0, color="#444444", linestyle="--", lw=1.0)
     for bar, r in zip(bars2, ratios):
         ax2.text(bar.get_x() + bar.get_width() / 2.0, r + 0.08, f"{r:.2f}x", ha="center", va="bottom", fontsize=9.5, fontweight="bold")
-    ax2.text(1.0, 2.72, f"MLH1/MSH2/MSH6 vs PMS2\nAUC = 1.000 (all 3 metrics)\nPurified sig. shield = {pur_ratio:.2f}x",
+    ax2.text(1.0, 2.72, f"TableS4 Matched (n=8 vs 2): AUC=1.0\nAll 19 Clones Code Shield: {pm_st['med1']/pm_st['med2']:.2f}x\nPurified sig. shield = {pur_ratio:.2f}x",
              ha="center", va="top", fontsize=8.0, bbox=dict(boxstyle="round,pad=0.3", fc="#FEF9E7", ec=C_GOLD, lw=0.9))
     ax2.set_xticks(xb); ax2.set_xticklabels(["Sub Rate\n(/division)", "Exome Code\n(Stops/1k)", "Total Stop-KO\nRate (/div)"], fontweight="bold")
     ax2.set_ylim(0, 2.98); ax2.set_ylabel("Fold-Excess: MLH1/MSH2/MSH6 over PMS2")
@@ -1733,7 +2054,7 @@ def write_master_report_and_receipt(payload, out_dir, fig_paths):
 
     L = [
         f"# Mendel–Repair Torus Master Report (v{VERSION})", "",
-        f"> `{payload['timestamp_utc']}` · `Zero-RNG = true` · `Zero-NMF = true` · `p = 0` · Algebraic Proofs: **{m0['n_theorems_passed']}/20 PASS** · Full Human T2T Exome: **{ex['n_canonical_genes']:,d} genes** · Script SHA-256: `{(receipt['script_sha256'] or '')[:16]}`.", "",
+        f"> `{payload['timestamp_utc']}` · `Zero-RNG = true` · `Zero-NMF = true` · `p = 0` · Algebraic Proofs: **{m0['n_theorems_passed']}/22 PASS** · Full Human T2T Exome: **{ex['n_canonical_genes']:,d} genes** · Script SHA-256: `{(receipt['script_sha256'] or '')[:16]}`.", "",
         "## 1. Track M0 — Exact Genetic-Code Laws (Zero-Parameter Algebra)",
         f"- **Pos-2 Hydropathy Linear Law (Thm M1):** Across all 176 Pos-2 missense transitions, $(\\Delta SW, \\Delta RY, \\Delta KM)$ explains **$R^2 = {100*m0['M1_pos2_dKD_linear_R2']:.2f}\\%$** of Kyte–Doolittle shifts ($93.53\\%$ strand-odd Walsh–Hadamard dipole).",
         f"- **Keto–Amino Structural Dichotomy (Thm M2):** Double-keto codons $\\{{G,T\\}}^2$ encode `{''.join(m0['M2_keto_keto_aas'])}` (100% of Cys, Trp, Gly; 7/7 codons), whereas double-amino codons $\\{{A,C\\}}^2$ encode `{''.join(m0['M2_amino_amino_aas'])}` (0% Cys/Trp/Gly).",
@@ -1752,14 +2073,18 @@ def write_master_report_and_receipt(payload, out_dir, fig_paths):
         f"- **Live 16-Dark-Channel Detection:** `RNF168 + EXO1` ($n={dk16['n1']}$) vs all other 166 iPSC clones: **AUC = {dk16['auc']:.4f} ($p = {dk16['p']:.2e}$)** (`{dk16['med1']:.2f}%` vs `{dk16['med2']:.2f}%`).", "",
         f"## 5. Track M5 — 86 COSMIC v3.4 Signatures & Full {m12['n_disease_genes']:,d}-Gene Chiral ABE Safety Atlas",
         f"- **COSMIC v3.4 3-Bit Stop-Gain Law:** $R^2 = {100*m5['r2_3bit_stops']:.2f}\\%$ ($r(\\Delta SW, \\mathrm{{Stops}}) = {m5['r_dSW_stops']:+.4f}$); lowest stops = `SBS17b/26/21`; peak Dark-16 = `SBS34/90/13/22a/b`.",
+        f"- **COSMIC dMMR Lynch Bridge:** Classic dMMR `SBS6/15/44` (`{m5['cosmic_dmmr_lynch_bridge']['classic_mean_stops_1k']:.2f}` stops/1k) vs `PMS2`-linked `SBS26` (`{m5['cosmic_dmmr_lynch_bridge']['SBS26_stops_1k']:.2f}` stops/1k) gives **`{m5['cosmic_dmmr_lynch_bridge']['classic_vs_SBS26_1hit_R']:.2f}x`** 1-hit shield and **`{m5['cosmic_dmmr_lynch_bridge']['classic_vs_SBS26_2hit_Knudson_R2']:.1f}x`** 2-hit Knudson quadratic shield.",
+        f"- **4-Tier Chiral ABE Safety Hierarchy (`{m12['abe_4tier_hierarchy']['Total_Coding_Plus_Splice']['n']:,d}` Coding+Splice Path SNVs):** Splice `{m12['abe_4tier_hierarchy']['Path_Splice']['sense_safe_share_pct']:.2f}%` (`{m12['abe_4tier_hierarchy']['Path_Splice']['ga_over_ct_ratio']:.1f}x`) > Syn `{m12['abe_4tier_hierarchy']['Path_Syn']['sense_safe_share_pct']:.2f}%` > Mis `{m12['abe_4tier_hierarchy']['Path_Mis']['sense_safe_share_pct']:.2f}%` > Stop `{m12['abe_4tier_hierarchy']['Path_Stop']['sense_safe_share_pct']:.2f}%` | Total `{m12['abe_4tier_hierarchy']['Total_Coding_Plus_Splice']['abe']:,d}` (`{m12['abe_4tier_hierarchy']['Total_Coding_Plus_Splice']['sense_safe_share_pct']:.2f}%` Sense-Safe).",
         f"- **Chiral ABE Atlas (`{m12['atlas_csv']}`):** `{pa['abe_rev_pct']:.1f}%` of all `{pa['n']:,d}` pathogenic ClinVar SNVs are ABE-reversible: **`{pa['sense_safe_abe_pct']:.1f}%` Sense-Safe (`G>A -> A>G`)** vs **`{pa['template_risk_abe_pct']:.1f}%` Template-Risk (`C>T -> T>C`)**.", "",
-        "## 6. Anti-Overclaim Firewall (6 Explicit Boundary Controls)",
+        "## 6. Anti-Overclaim Firewall (8 Explicit Boundary Controls)",
         "1. **ClinVar Missense `dSW` Inversion:** `Path_All` melts more than `Ben_All` (`79.7%` vs `68.5%`, driven by stops), whereas `Path_Mis` melts *less* than `Ben_Mis` (`62.2%` vs `67.0%`) because transversions (`dSW=0/+1`) are biochemically harsher than transitions.",
         "2. **BRCA1 RING Negative Control:** `BRCA1_E3` (`n=1,222` 1-nt missense) shows no `T>C > A>G` gap (`AUC = 0.495`, $p = 0.91$) because RING-domain lethality is dominated by zinc-coordinating Cys/His motifs rather than generic hydrophobic-core/proline rules.",
         "3. **Lynch Paradox Scope:** Clinical Lynch penetrance also depends on indel rates (`69.0` vs `115.7/div`) and `MLH1/PMS2` heterodimer stability; the genetic-code `T>C/A>G` shield is an exact *multiplicative* factor, not the sole cause.",
         "4. **Non-Orthogonal Pyrimidine-Folded Basis:** $M_{12}^T M_{12} = 8I_3$ holds on strand-oriented coding sequences; pyrimidine-folded 96-channel COSMIC tables lose strand orientation ($M_6^T M_6$ has `-2` off-diagonal between `dSW` and `dKM`).",
         "5. **Mendelian 1-Bit `dKM` Scope on GoF/Channels:** `dKM` separates LoF from Collagen/ECM even on missense-only (`AUC = 0.935`), whereas LoF vs GoF/Channels (`AUC = 0.800` all-SNV) relies primarily on stop-codon fraction.",
-        "6. **ABE Bystander & 1:1 `ATG` Boundary:** All ABE safety rankings are *in silico* genetic-code calculations; both strands still carry an exact `1:1` initiator `ATG` start-loss risk (`ATG->GTG/ACG`) if an initiation codon lies in the editing window.", "",
+        "6. **ABE Bystander & 1:1 `ATG` Boundary:** All ABE safety rankings are *in silico* genetic-code calculations; both strands still carry an exact `1:1` initiator `ATG` start-loss risk (`ATG->GTG/ACG`) if an initiation codon lies in the editing window.",
+        f"7. **Synonymous `A>G` Splice-Donor Boundary:** Within rare synonymous pathogens (`n={ps['n']}`), `A>G` is enriched `{m12['silent_killers_tests']['AG_vs_TC']['or']:.2f}x` over `T>C` ($p = {m12['silent_killers_tests']['AG_vs_TC']['p']:.2e}$, abs `{m12['silent_killers_tests']['AG_vs_TC']['ag_abs_path_pct']:.3f}%` vs `{m12['silent_killers_tests']['AG_vs_TC']['tc_abs_path_pct']:.3f}%`) via cryptic `AT->GT` splice donors.",
+        "8. **Dark-16 Conditional-on-TV Scope & C-Terminal `TAA` Immunity:** In Zou `RNF168/EXO1`, Dark-16 (`9.05%/8.02%`) reflects a flat transversion spectrum (`16.8%/14.6%` of TV vs `12.5%` uniform), whereas COSMIC `SBS34/90/13` show true 3x-5x motif-specific enrichment (`64%/40%/34%` of TV). At native stops, `T>C` disrupts `3/3` stops whereas `A>G` leaves `TAA` invariant (`2/3`).", "",
     ]
     atomic_write(out_dir / "MENDEL_REPAIR_TORUS_MASTER_REPORT.md", "\n".join(x for x in L if x is not None) + "\n")
     return receipt
@@ -1772,7 +2097,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=f"Mendel-Repair Torus Autonomous Suite v{VERSION} (Zero-RNG, p=0)")
     ap.add_argument("--data-dir", default="data_mendel_repair", help="Directory for auto-downloaded public datasets")
     ap.add_argument("--out-dir", default="results_mendel_repair", help="Directory for logs, JSON, CSV atlas, report & figures")
-    ap.add_argument("--self-test", action="store_true", help="Run Track M0 (20 exact algebraic proofs) offline and exit")
+    ap.add_argument("--self-test", action="store_true", help="Run Track M0 (22 exact algebraic proofs) offline and exit")
     ap.add_argument("--no-figures", action="store_true", help="Skip 300-DPI Matplotlib figure generation")
     args = ap.parse_args(argv)
 
@@ -1780,7 +2105,7 @@ def main(argv=None):
     m0 = run_track_m0_algebra()
     if args.self_test:
         print("=" * 100)
-        print(f"MENDEL-REPAIR TORUS v{VERSION} — TRACK M0 (20/20 EXACT ALGEBRAIC PROOFS) PASSED")
+        print(f"MENDEL-REPAIR TORUS v{VERSION} — TRACK M0 (22/22 EXACT ALGEBRAIC PROOFS) PASSED")
         print("=" * 100)
         print(json.dumps(_clean(m0), indent=2))
         return 0
@@ -1801,15 +2126,21 @@ def main(argv=None):
             print(f"MENDEL-REPAIR TORUS AUTONOMOUS SUITE v{VERSION} — ZERO-RNG, ZERO-NMF, p = 0")
             print(f"Timestamp UTC : {start_utc}")
             print(f"Script SHA256 : {(sha256_file(__file__) or '')[:16]}")
-            print(f"Track M0 Gate : {m0['n_theorems_passed']}/20 EXACT ALGEBRAIC PROOFS PASSED")
+            print(f"Track M0 Gate : {m0['n_theorems_passed']}/22 EXACT ALGEBRAIC PROOFS PASSED")
             print("=" * 118)
 
             imp_unif = build_uniform_torus_exome_tensor()
-            imp_hum, ex_meta = fetch_full_human_t2t_exome_tensor(data_dir)
+            imp_hum_raw, ctx_bundle, ex_meta = fetch_full_human_t2t_exome_tensor(data_dir)
             m12 = run_tracks_m1_m2_clinvar(data_dir, out_dir)
+            cv_w = m12["clinvar_pathogenicity_weights"]
+            imp_hum = build_96_tensor_from_ctx5(ctx_bundle["exome_ctx5"], clinvar_weights=cv_w)
+            driver_tensors = {
+                "LYNCH_TSG_PANEL": build_96_tensor_from_ctx5(ctx_bundle["lynch_tsg_panel_ctx5"], clinvar_weights=cv_w),
+                **{g: build_96_tensor_from_ctx5(c5, clinvar_weights=cv_w) for g, c5 in ctx_bundle["driver_ctx5"].items()},
+            }
             m3 = run_track_m3_mavedb_live(data_dir)
-            m4 = run_track_m4_zou_ipsc(data_dir, imp_hum, imp_unif)
-            m5 = run_track_m5a_cosmic_v34(data_dir, imp_hum)
+            m4 = run_track_m4_zou_ipsc(data_dir, imp_hum, imp_unif, driver_tensors=driver_tensors)
+            m5 = run_track_m5a_cosmic_v34(data_dir, imp_hum, driver_tensors=driver_tensors)
 
             end_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             payload = {
@@ -1819,7 +2150,7 @@ def main(argv=None):
                 "track_m0_algebra": m0, "tracks_m1_m2_clinvar": m12,
                 "track_m3_mavedb_live": m3, "track_m4_zou_ipsc": m4, "track_m5a_cosmic_v34": m5,
             }
-            out_json = out_dir / "mendel_repair_torus_v1_1_results.json"
+            out_json = out_dir / "mendel_repair_torus_v1_2_results.json"
             atomic_write(out_json, json.dumps(_clean(payload), indent=2))
 
             fig_paths = [] if args.no_figures else generate_all_figures(payload, out_dir / "figures")
