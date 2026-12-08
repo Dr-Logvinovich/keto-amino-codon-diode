@@ -181,7 +181,7 @@ $\mathrm{T{>}G}$ & $(+1,+1,\phantom{+}0)$ & Keto  & 2 & 3 & 35 & 8 & 16 & 4 & 0 
 Across the three stop codons $\{\mathrm{TAA,TAG,TGA}\}$ and $61$ sense codons:
 \begin{enumerate}[leftmargin=1.6em]
   \item The H-bond-melting transition pair $\{\mathrm{C{>}T, G{>}A}\}$ ($\Delta SW = -1, \Delta RY = 0$) is the unique substitution class with zero stop-loss paths ($0{:}0$) and five stop-gain paths ($3$ via $\mathrm{C{>}T}$ on $\mathrm{CAA,CAG,CGA}$ and $2$ via $\mathrm{G{>}A}$ on $\mathrm{TGG}$).
-  \item Conversely, the H-bond-hardening transition pair $\{\mathrm{T{>}C, A{>}G}\}$ ($\Delta SW = +1, \Delta RY = 0$) is the unique substitution class with zero stop-gain paths ($0{:}0$) and five stop-loss paths ($3$ via $\mathrm{T{>}C}$ on $\mathrm{TAA,TAG,TGA}$ and $2$ via $\mathrm{A{>}G}$ on $\mathrm{TAG,TGA}$).
+  \item Conversely, the H-bond-hardening transition pair $\{\mathrm{T{>}C, A{>}G}\}$ ($\Delta SW = +1, \Delta RY = 0$) is the unique substitution class with zero stop-gain paths ($0{:}0$) and five stop-loss paths ($3$ via $\mathrm{T{>}C}$ disrupting all three stops $\mathrm{TAA,TAG,TGA}$, versus $2$ via $\mathrm{A{>}G}$ on $\mathrm{TAG,TGA}$ only, leaving the canonical ochre stop $\mathrm{TAA}$ invariant via $\mathrm{TAA{\to}TGA/TAG}$).
   \item At the canonical translation initiation codon $\mathrm{ATG}$, $\mathrm{A{>}G}$ and $\mathrm{T{>}C}$ exhibit an exact $1{:}1$ start-loss symmetry ($\mathrm{ATG{\to}GTG}$ vs.\ $\mathrm{ATG{\to}ACG}$).
 \end{enumerate}
 \end{theorem}
@@ -371,6 +371,7 @@ Canonical Splice ($\mathrm{Path\_Splice}$) & 43,278 & 14,676 (33.9\%) & 14,652 &
 Synonymous ($\mathrm{Path\_Syn}$) & 837 & 593 (70.8\%) & 449 & 144 & \textcolor{safeGreen}{\textbf{75.72\%}} \\
 Pure Missense ($\mathrm{Path\_Mis}$) & 72,504 & 25,078 (34.6\%) & 15,965 & 9,113 & \textcolor{safeGreen}{\textbf{63.66\%}} \\
 Stop-Gain ($\mathrm{Path\_Stop}$) & 76,783 & 39,437 (51.4\%) & 9,914 & 29,523 & \textcolor{ketoRed}{\textbf{25.14\%}} \\
+Other Coding (Stop-Loss / Non-Canonical) & 243 & 6 (2.5\%) & 2 & 4 & 33.33\% \\
 \midrule
 \textbf{Total (Coding + Canonical Splice)} & \textbf{193,645} & \textbf{79,790 (41.2\%)} & \textbf{40,982} & \textbf{38,808} & \textbf{51.36\%} \\
 \bottomrule
@@ -420,7 +421,7 @@ Current base-editor guide-RNA design pipelines evaluate bystander edits primaril
 \end{enumerate}
 
 \subsection{Honest Scope and Anti-Overclaim Firewall}
-To ensure strict scientific reproducibility and prevent over-interpretation of our zero-parameter framework, we explicitly record six boundary controls verified directly by our engine:
+To ensure strict scientific reproducibility and prevent over-interpretation of our zero-parameter framework, we explicitly record eight boundary controls verified directly by our engine:
 \begin{enumerate}[leftmargin=1.6em]
   \item \textbf{ClinVar Missense $\Delta SW$ Inversion:} Across all coding variants, $\mathrm{Path\_All}$ melts Watson--Crick H-bonds more strongly than $\mathrm{Ben\_All}$ ($79.7\%$ vs.\ $68.5\%$, driven by $95.6\%$ melting in stop-gains). On pure missense variants, however, $\mathrm{Path\_Mis}$ melts \emph{less} than $\mathrm{Ben\_Mis}$ ($62.2\%$ vs.\ $67.0\%$) because transversions ($\Delta SW \in \{0, +1\}$) are biochemically harsher than transitions.
   \item \textbf{\textit{BRCA1} RING Domain Negative Control:} Whereas \textit{PTEN}, \textit{MSH2}, and all three \textit{TP53} live human cell assays confirm $\mathrm{T{>}C > A{>}G}$ lethality ($p = 1.4 \times 10^{-8}$ to $2.4 \times 10^{-2}$), the \textit{BRCA1} RING E3 domain ($n = 1{,}222$) shows no $\mathrm{T{>}C}$ vs.\ $\mathrm{A{>}G}$ gap ($\mathrm{AUC} = 0.4950$, $p = 0.907$) because RING-domain stability is governed by tetrahedral $\mathrm{Zn}^{2+}$ coordination via $\mathrm{Cys/His}$ motifs rather than generic hydrophobic-core packing.
